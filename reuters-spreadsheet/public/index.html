@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planilla Reuters – Tiempo Real</title>
+  <style>
+    /* ── Reset & base ────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { font-size: 1.4rem; color: #58a6ff; }
+    h1 span { color: #ff6b35; }
+
+    #status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #8b949e;
+    }
+    #dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #3fb950;
+      animation: pulse 2s infinite;
+    }
+    #dot.error  { background: #f85149; animation: none; }
+    #dot.offline { background: #8b949e; animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── Tabla ───────────────────────────────────────────── */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    thead th {
+      background: #161b22;
+      color: #8b949e;
+      text-align: right;
+      padding: 10px 14px;
+      font-weight: 600;
+      letter-spacing: .03em;
+      border-bottom: 1px solid #30363d;
+      white-space: nowrap;
+    }
+    thead th:first-child, thead th:nth-child(2) { text-align: left; }
+
+    tbody tr {
+      border-bottom: 1px solid #21262d;
+      transition: background 0.2s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #161b22; }
+
+    td {
+      padding: 10px 14px;
+      text-align: right;
+      white-space: nowrap;
+      transition: background 0.6s, color 0.6s;
+    }
+    td:first-child { text-align: left; font-weight: 700; color: #58a6ff; }
+    td:nth-child(2) { text-align: left; color: #8b949e; font-size: 0.8rem; }
+
+    /* ── Variación de color al actualizar ────────────────── */
+    .flash-up   { background: rgba(63, 185, 80, 0.25) !important; }
+    .flash-down { background: rgba(248, 81, 73, 0.25) !important; }
+
+    .up   { color: #3fb950; }
+    .down { color: #f85149; }
+
+    /* ── Badge de fuente ─────────────────────────────────── */
+    .source-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #21262d;
+      color: #8b949e;
+    }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    footer {
+      margin-top: 16px;
+      font-size: 0.75rem;
+      color: #484f58;
+      text-align: center;
+    }
+    footer a { color: #58a6ff; text-decoration: none; }
+
+    /* ── Loader ──────────────────────────────────────────── */
+    #loader {
+      text-align: center;
+      padding: 60px;
+      color: #8b949e;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Planilla <span>Reuters</span> – Tiempo Real</h1>
+    <div id="status-bar">
+      <div id="dot"></div>
+      <span id="status-text">Conectando…</span>
+      <span id="last-update"></span>
+    </div>
+  </header>
+
+  <div class="table-wrapper">
+    <table id="quotes-table">
+      <thead>
+        <tr>
+          <th>Símbolo</th>
+          <th>Nombre</th>
+          <th>Precio</th>
+          <th>Bid</th>
+          <th>Ask</th>
+          <th>Var %</th>
+          <th>Volumen</th>
+          <th>Máx día</th>
+          <th>Mín día</th>
+          <th>Fuente</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="10" id="loader">Cargando cotizaciones…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    CSV disponible en <code>data/quotes.csv</code> &nbsp;|&nbsp;
+    Datos con fines educativos.
+    Para producción usá la
+    <a href="https://developers.lseg.com/" target="_blank">API oficial de Reuters/LSEG</a>.
+  </footer>
+
+  <script>
+    // ── Utilidades ──────────────────────────────────────────
+    const fmt = (n, dec = 2) =>
+      n != null ? Number(n).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—';
+
+    const fmtVol = n =>
+      n == null ? '—'
+      : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B'
+      : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M'
+      : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K'
+      : String(n);
+
+    function renderRow(q) {
+      const chgClass = q.change > 0 ? 'up' : q.change < 0 ? 'down' : '';
+      const sign     = q.change > 0 ? '+' : '';
+      return `
+        <tr id="row-${q.symbol}" data-symbol="${q.symbol}">
+          <td>${q.symbol}</td>
+          <td>${q.name}</td>
+          <td id="price-${q.symbol}">${fmt(q.price, 4)}</td>
+          <td>${fmt(q.bid,   4)}</td>
+          <td>${fmt(q.ask,   4)}</td>
+          <td class="${chgClass}">${sign}${fmt(q.change)}%</td>
+          <td>${fmtVol(q.volume)}</td>
+          <td>${fmt(q.high, 4)}</td>
+          <td>${fmt(q.low,  4)}</td>
+          <td><span class="source-badge">${q.source}</span></td>
+        </tr>`;
+    }
+
+    function flashRow(symbol, trend) {
+      const row = document.getElementById(`row-${symbol}`);
+      if (!row || trend === 'neutral') return;
+      const cls = trend === 'up' ? 'flash-up' : 'flash-down';
+      row.classList.add(cls);
+      setTimeout(() => row.classList.remove(cls), 1200);
+    }
+
+    function renderTable(quotes) {
+      const tbody = document.getElementById('tbody');
+      const existing = tbody.querySelectorAll('tr[data-symbol]').length > 0;
+
+      if (!existing) {
+        tbody.innerHTML = quotes.map(renderRow).join('');
+      } else {
+        // Actualización incremental: sólo los valores que cambian
+        quotes.forEach(q => {
+          const priceCell = document.getElementById(`price-${q.symbol}`);
+          if (priceCell) {
+            priceCell.textContent = fmt(q.price, 4);
+            flashRow(q.symbol, q.trend);
+          } else {
+            tbody.innerHTML = quotes.map(renderRow).join('');
+          }
+        });
+      }
+    }
+
+    // ── WebSocket ───────────────────────────────────────────
+    const dot        = document.getElementById('dot');
+    const statusText = document.getElementById('status-text');
+    const lastUpdate = document.getElementById('last-update');
+
+    function connect() {
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      const ws = new WebSocket(`${protocol}://${location.host}`);
+
+      ws.onopen = () => {
+        dot.className = '';
+        statusText.textContent = 'En vivo';
+      };
+
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+
+        if (msg.type === 'snapshot' || msg.type === 'update') {
+          renderTable(msg.quotes);
+          const ts = new Date(msg.updatedAt).toLocaleTimeString('es-AR');
+          lastUpdate.textContent = `Última actualización: ${ts}`;
+        }
+
+        if (msg.type === 'error') {
+          dot.className = 'error';
+          statusText.textContent = `Error: ${msg.message}`;
+        }
+      };
+
+      ws.onclose = () => {
+        dot.className = 'offline';
+        statusText.textContent = 'Desconectado – reconectando…';
+        setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => {
+        dot.className = 'error';
+        statusText.textContent = 'Error de conexión';
+      };
+    }
+
+    connect();
+  </script>
+</body>
+</html>

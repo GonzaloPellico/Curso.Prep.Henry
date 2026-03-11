@@ -1,0 +1,16 @@
+{
+  "name": "reuters-realtime-spreadsheet",
+  "version": "1.0.0",
+  "description": "Planilla en tiempo real con datos de Reuters/LSEG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "node-fetch": "^2.6.9",
+    "csv-writer": "^1.6.0"
+  }
+}

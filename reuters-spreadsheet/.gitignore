@@ -1,0 +1,4 @@
+node_modules/
+.env
+data/quotes.csv
+data/history.csv
