@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BondCalc AR — Calculadora de Bonos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-brand">
+      <svg class="brand-icon" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10 16 Q13 11 16 16 Q19 21 22 16" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" fill="none"/>
+        <circle cx="16" cy="16" r="2" fill="currentColor"/>
+      </svg>
+      <div>
+        <span class="brand-name">BondCalc AR</span>
+        <span class="brand-sub">Calculadora de Bonos · Tiempo Real</span>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <span class="status-indicator" id="statusDot" title="Estado de conexión"></span>
+      <span class="status-label" id="statusLabel">Conectando…</span>
+      <span class="status-source" id="statusSource"></span>
+    </div>
+
+    <div class="header-right">
+      <span class="update-clock" id="updateClock">--:--:--</span>
+      <button class="icon-btn" id="themeBtn" title="Cambiar tema" aria-label="Toggle theme">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a8 8 0 100 16A8 8 0 0010 2zm0 14A6 6 0 1110 4a6 6 0 010 12z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Tabs ────────────────────────────────────────────────────────────── -->
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="lecaps"     role="tab" aria-selected="true">
+      <span class="tab-icon">₱</span> LECAPs
+    </button>
+    <button class="tab" data-tab="hardDollar" role="tab">
+      <span class="tab-icon">$</span> Hard Dollar
+    </button>
+    <button class="tab" data-tab="ons"        role="tab">
+      <span class="tab-icon">◈</span> ONs
+    </button>
+    <button class="tab" data-tab="manual"     role="tab">
+      <span class="tab-icon">⌗</span> Calculadora
+    </button>
+  </nav>
+
+  <!-- ── Main ────────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ════════════════ LECAPS ════════════════════════════════════════════ -->
+    <section class="panel active" id="panel-lecaps">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">LECAPs</h2>
+          <p class="panel-desc">Letras de Capitalización del Tesoro · Descuento · ARS</p>
+        </div>
+        <span class="chip chip-ars">ARS</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="tbl-lecaps">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Descripción</th>
+              <th>Vencimiento</th>
+              <th class="num">Días</th>
+              <th class="num">Precio (%)</th>
+              <th class="num">TEM</th>
+              <th class="num">TNA</th>
+              <th class="num">TEA</th>
+              <th class="num">Var %</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-lecaps">
+            <tr><td colspan="9" class="empty-state">
+              <div class="spinner"></div> Cargando datos…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Calculadora LECAP -->
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Calculadora LECAP</h3>
+          <p>Ingresá el precio y obtenés TEM · TNA · TEA instantáneo</p>
+        </div>
+        <div class="calc-inputs">
+          <div class="field">
+            <label for="lc-select">LECAP</label>
+            <select id="lc-select">
+              <option value="">— seleccionar —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lc-price">Precio (% del VN)</label>
+            <input id="lc-price" type="number" placeholder="ej: 96.50" step="0.01" min="1" max="110" />
+          </div>
+          <div class="field">
+            <label for="lc-date">Fecha compra</label>
+            <input id="lc-date" type="date" />
+          </div>
+        </div>
+        <button class="calc-btn" id="btn-calc-lc">Calcular</button>
+        <div class="calc-results" id="res-lecap"></div>
+      </div>
+    </section>
+
+    <!-- ════════════════ HARD DOLLAR ════════════════════════════════════════ -->
+    <section class="panel" id="panel-hardDollar">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Bonos Hard Dollar</h2>
+          <p class="panel-desc">Soberanos en USD · Global (NY) & Bonar (ARG)</p>
+        </div>
+        <span class="chip chip-usd">USD</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="tbl-hd">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Nombre</th>
+              <th>Venc.</th>
+              <th class="num">Cupón</th>
+              <th class="num">Precio</th>
+              <th class="num">Paridad</th>
+              <th class="num">TIR</th>
+              <th class="num">Dur. Mod.</th>
+              <th class="num">Var %</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-hd">
+            <tr><td colspan="9" class="empty-state">
+              <div class="spinner"></div> Cargando datos…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Calculadora HD -->
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Calculadora Hard Dollar</h3>
+          <p>Calculá TIR, duración y DV01 desde precio limpio</p>
+        </div>
+        <div class="calc-inputs">
+          <div class="field">
+            <label for="hd-select">Bono</label>
+            <select id="hd-select">
+              <option value="">— seleccionar —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hd-price">Precio limpio (USD)</label>
+            <input id="hd-price" type="number" placeholder="ej: 68.50" step="0.01" min="1" />
+          </div>
+          <div class="field">
+            <label for="hd-date">Fecha liquidación</label>
+            <input id="hd-date" type="date" />
+          </div>
+        </div>
+        <button class="calc-btn" id="btn-calc-hd">Calcular</button>
+        <div class="calc-results" id="res-hd"></div>
+      </div>
+    </section>
+
+    <!-- ════════════════ ONs ════════════════════════════════════════════════ -->
+    <section class="panel" id="panel-ons">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Obligaciones Negociables</h2>
+          <p class="panel-desc">Corporativos en USD · Bullet</p>
+        </div>
+        <span class="chip chip-usd">USD</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="tbl-ons">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Emisor</th>
+              <th>Venc.</th>
+              <th class="num">Cupón</th>
+              <th class="num">Precio</th>
+              <th class="num">Paridad</th>
+              <th class="num">TIR</th>
+              <th class="num">Dur. Mod.</th>
+              <th class="num">Var %</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-ons">
+            <tr><td colspan="9" class="empty-state">
+              <div class="spinner"></div> Cargando datos…
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Calculadora ON -->
+      <div class="calc-card">
+        <div class="calc-card-header">
+          <h3>Calculadora ON</h3>
+          <p>Calculá TIR y duración desde precio limpio</p>
+        </div>
+        <div class="calc-inputs">
+          <div class="field">
+            <label for="on-select">ON</label>
+            <select id="on-select">
+              <option value="">— seleccionar —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="on-price">Precio limpio (USD)</label>
+            <input id="on-price" type="number" placeholder="ej: 97.00" step="0.01" min="1" />
+          </div>
+          <div class="field">
+            <label for="on-date">Fecha liquidación</label>
+            <input id="on-date" type="date" />
+          </div>
+        </div>
+        <button class="calc-btn" id="btn-calc-on">Calcular</button>
+        <div class="calc-results" id="res-on"></div>
+      </div>
+    </section>
+
+    <!-- ════════════════ CALCULADORA MANUAL ════════════════════════════════ -->
+    <section class="panel" id="panel-manual">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Calculadora Manual</h2>
+          <p class="panel-desc">Ingresá tus propios datos para calcular cualquier instrumento</p>
+        </div>
+      </div>
+
+      <div class="manual-grid">
+
+        <!-- LECAP manual -->
+        <div class="manual-card">
+          <h3 class="manual-title">
+            <span class="chip chip-ars" style="font-size:11px">ARS</span>
+            LECAP — Calculadora
+          </h3>
+          <div class="field">
+            <label>Precio (% del VN)</label>
+            <input id="m-lc-price" type="number" placeholder="ej: 94.20" step="0.01" />
+          </div>
+          <div class="field">
+            <label>Días al vencimiento</label>
+            <input id="m-lc-days" type="number" placeholder="ej: 182" step="1" min="1" />
+          </div>
+          <button class="calc-btn full" id="btn-m-lc">Calcular</button>
+          <div class="calc-results" id="res-m-lc"></div>
+        </div>
+
+        <!-- Bono manual -->
+        <div class="manual-card">
+          <h3 class="manual-title">
+            <span class="chip chip-usd" style="font-size:11px">USD</span>
+            Bono — Calculadora TIR
+          </h3>
+          <div class="field">
+            <label>Precio limpio (USD)</label>
+            <input id="m-bd-price" type="number" placeholder="ej: 65.00" step="0.01" />
+          </div>
+          <div class="field">
+            <label>Cupón anual (%)</label>
+            <input id="m-bd-coupon" type="number" placeholder="ej: 3.875" step="0.001" />
+          </div>
+          <div class="field">
+            <label>Vencimiento (años)</label>
+            <input id="m-bd-years" type="number" placeholder="ej: 4.5" step="0.25" min="0.1" />
+          </div>
+          <div class="field">
+            <label>Pagos por año</label>
+            <select id="m-bd-freq">
+              <option value="2">Semestral (2)</option>
+              <option value="1">Anual (1)</option>
+              <option value="4">Trimestral (4)</option>
+            </select>
+          </div>
+          <button class="calc-btn full" id="btn-m-bd">Calcular</button>
+          <div class="calc-results" id="res-m-bd"></div>
+        </div>
+
+      </div><!-- /manual-grid -->
+    </section>
+
+  </main><!-- /main -->
+
+  <!-- ── Footer ──────────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <span>Los precios son de referencia. No constituye asesoramiento de inversión.</span>
+    <span>
+      Fuente: BYMA / Yahoo Finance / Demo simulado ·
+      <a href="https://open.bymadata.com.ar" target="_blank" rel="noopener">BYMA Open API</a>
+    </span>
+  </footer>
+
+</div><!-- /app -->
+
+<script src="app.js"></script>
+</body>
+</html>

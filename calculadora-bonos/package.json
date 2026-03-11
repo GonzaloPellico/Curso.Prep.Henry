@@ -1,0 +1,15 @@
+{
+  "name": "calculadora-bonos-ar",
+  "version": "1.0.0",
+  "description": "Calculadora de bonos argentinos en tiempo real — LECAPs, Hard Dollar, ONs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "node-fetch": "^2.6.9"
+  }
+}
